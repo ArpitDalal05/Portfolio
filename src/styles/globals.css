@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@import "../../public/fonts/fonts.css";
+@import "./surfaces.css";
+@import "./typography.css";
+@import "./effects.css";
+
+@theme {
+  /* Neutrals & Surfaces */
+  --color-canvas: #0b0d10;
+  --color-canvas-alt: #101318;
+  --color-surface-1: #151920;
+  --color-surface-2: #1c212a;
+  --color-surface-3: #242b36;
+
+  /* Ink / Text */
+  --color-ink-primary: #f4f5f7;
+  --color-ink-secondary: #a7b0be;
+  --color-ink-muted: #747f91;
+  --color-ink-inverse: #0b0d10;
+
+  /* Accents */
+  --color-craft: #ff5a26;
+  --color-systems: #1e90ff;
+  --color-live: #34d399;
+  --color-danger: #f87171;
+  --color-amber: #f59e0b;
+
+  /* Fonts (local variable .woff2) */
+  --font-display: "Syne", system-ui, sans-serif;
+  --font-heading: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  --bg-canvas: #0b0d10;
+  --bg-canvas-alt: #101318;
+  --surface-1: #151920;
+  --surface-2: #1c212a;
+  --surface-3: #242b36;
+  --glass-bg: rgba(20, 24, 31, 0.58);
+  --glass-bg-strong: rgba(14, 17, 22, 0.84);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-specular: rgba(255, 255, 255, 0.16);
+  --border-focus: rgba(255, 255, 255, 0.42);
+  --text-primary: #f4f5f7;
+  --text-secondary: #a7b0be;
+  --text-muted: #747f91;
+  --text-ghost: rgba(255, 255, 255, 0.085);
+  --accent-craft: #ff5a26;
+  --accent-systems: #1e90ff;
+  --accent-live: #34d399;
+  --ambient-rgb: 255, 90, 38;
+  --ambient-secondary-rgb: 30, 144, 255;
+
+  /* Custom Emil Kowalski curves */
+  --ease-expo-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ui-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Shadows */
+  --shadow-telemetry: 0 18px 40px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-glass: 0 24px 64px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: rgba(255, 90, 38, 0.32);
+    color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+
+  /* Custom subtle dark scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0b0d10;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #242b36;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #364050;
+  }
+}
