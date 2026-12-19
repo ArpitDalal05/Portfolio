@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.*
+
+# Next.js & build outputs
+.next/
+out/
+dist/
+build/
+
+# Environment & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+
+# Testing & logs
+coverage/
+playwright-report/
+test-results/
+*.log
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# TypeScript cache
+*.tsbuildinfo
+next-env.d.ts
+
+# Supabase local temp
+supabase/.branches/
+supabase/.temp/
