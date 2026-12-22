@@ -1,6 +1,6 @@
 # Arpit's Portfolio — Midnight Telemetry / Editorial Zine
 
-> A production-ready, dual-identity personal portfolio combining the storytelling clarity of [adhamdannaway.com](https://www.adhamdannaway.com/) with frosted dark glassmorphism, matte analog editorial typography, and tactile graphite telemetry UI — powered by **Next.js + Supabase + GitHub**.
+> A production-ready, dual-identity personal portfolio combining the storytelling clarity with frosted dark glassmorphism, matte analog editorial typography, and tactile graphite telemetry UI — powered by **Next.js + Supabase + GitHub**.
 
 **Workspace:** `D:\Arpit_Portfolio`  
 **Status:** Documentation Complete (Ready for Content Input → Phase 1 Build)
