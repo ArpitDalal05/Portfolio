@@ -172,7 +172,7 @@ export const SEED_PROJECTS: ProjectRecord[] = [
   {
     id: 'proj-rex',
     slug: 'cryptotag-rex',
-    title: 'CryptoTag / Rex',
+    title: 'CryptoTag',
     subtitle: 'Encrypted Retail POS & Thermal Print Stack',
     summary:
       'Next.js, TypeScript, and Supabase retail management platform with AES-256 encrypted QR stickers, live camera scanning, and silent mobile thermal printing.',
@@ -181,7 +181,7 @@ export const SEED_PROJECTS: ProjectRecord[] = [
     year: 2026,
     accent_hex: '#34D399',
     cover_url: null,
-    cover_alt: 'CryptoTag POS / Rex encrypted QR retail management interface',
+    cover_alt: 'CryptoTag POS encrypted QR retail management interface',
     live_url: 'https://rex-rex7.vercel.app',
     github_repo: 'ArpitDalal05/rex',
     outcome_metric: 'AES-256 QR · Live on Vercel',
@@ -194,7 +194,7 @@ export const SEED_PROJECTS: ProjectRecord[] = [
       {
         type: 'prose',
         heading: 'Protecting Margin Data on the Shop Floor',
-        body: 'Plain QR or barcode stickers let any customer scan wholesale cost prices straight off retail inventory. CryptoTag / Rex encrypts sensitive pricing payloads with AES-256 before rendering printable sticker labels.',
+        body: 'Plain QR or barcode stickers let any customer scan wholesale cost prices straight off retail inventory. CryptoTag encrypts sensitive pricing payloads with AES-256 before rendering printable sticker labels.',
       },
       {
         type: 'metrics_grid',

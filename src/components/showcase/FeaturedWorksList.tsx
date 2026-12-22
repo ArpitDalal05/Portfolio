@@ -134,7 +134,7 @@ function CinemaScreenCard({
             </span>
           </div>
 
-          <h3 className="mt-4 font-display text-3xl font-extrabold uppercase tracking-tight text-white lg:text-5xl">
+          <h3 className="mt-4 font-display text-[clamp(1.5rem,3vw,2.5rem)] font-extrabold uppercase leading-[1.08] tracking-tight text-white break-words">
             <Link href={`/work/${project.slug}`} className="hover:opacity-85 transition-opacity">
               {project.title}
             </Link>
@@ -542,7 +542,7 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
               <p className="type-hud-label" style={{ color: project.accent_hex }}>
                 {pad2(idx + 1)} · {project.category} · {project.year}
               </p>
-              <h3 className="mt-2 font-heading text-2xl font-semibold text-white">
+              <h3 className="mt-2 font-heading text-xl font-semibold text-white break-words sm:text-2xl">
                 {project.title}
               </h3>
               <p className="mt-2 text-sm text-[#A7B0BE]">{project.summary}</p>

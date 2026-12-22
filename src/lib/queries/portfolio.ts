@@ -128,22 +128,31 @@ async function fetchGithubStats(): Promise<GitHubStatsRecord> {
   }
 }
 
+const CACHE_REVALIDATE = 3600;
+
 export const getSiteSettings = unstable_cache(fetchSiteSettings, ['site-settings'], {
   tags: ['settings'],
+  revalidate: CACHE_REVALIDATE,
 });
 
 export const getAllProjects = unstable_cache(fetchAllProjects, ['all-projects'], {
   tags: ['projects'],
+  revalidate: CACHE_REVALIDATE,
 });
 
-export const getNowItems = unstable_cache(fetchNowItems, ['now-items'], { tags: ['now'] });
+export const getNowItems = unstable_cache(fetchNowItems, ['now-items'], {
+  tags: ['now'],
+  revalidate: CACHE_REVALIDATE,
+});
 
 export const getSkillPillars = unstable_cache(fetchSkillPillars, ['skill-pillars'], {
   tags: ['skills'],
+  revalidate: CACHE_REVALIDATE,
 });
 
 export const getGithubStats = unstable_cache(fetchGithubStats, ['github-stats'], {
   tags: ['github'],
+  revalidate: CACHE_REVALIDATE,
 });
 
 export async function getFeaturedProjects(): Promise<ProjectRecord[]> {
