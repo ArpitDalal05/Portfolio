@@ -1,18 +1,27 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
+  animate,
   motion,
+  useMotionValue,
   useMotionValueEvent,
   useScroll,
-  useSpring,
   useTransform,
 } from 'motion/react';
 import { ArrowUpRight, Github, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { usePortfolioUI } from '@/components/layout/PortfolioProviders';
+import {
+  cameraAtProgress,
+  jumpCameraKeyframes,
+  SCREEN_CAMERAS,
+  SCREEN_PROGRESS,
+  stageAtProgress,
+  type CameraState,
+} from '@/lib/showcase-camera';
 import type { ProjectRecord } from '@/types/portfolio';
 
 export function ProjectVisualSlab({
@@ -182,71 +191,181 @@ function CinemaScreenCard({
 
 /**
  * Sticky Viewport Multi-Screen Camera Showcase (400vh Tall Scroll Track)
- * Three-step timeline across a 2x2 giant canvas:
- *   scale(1) [Screen A] -> scale(0.35) [Overview] -> translate(x,y) [Pan] -> scale(1) [Screen B]
+ * Manual scroll maps progress to the 2x2 camera path. The number buttons bypass
+ * that path and tween the camera directly to the chosen screen via one arc.
  */
 export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
-  const screens = projects.slice(0, 4);
+  const screens = useMemo(() => projects.slice(0, 4), [projects]);
   const trackRef = useRef<HTMLDivElement>(null);
-  const { setAmbientHex, reducedMotion } = usePortfolioUI();
+  const { setAmbientHex, reducedMotion, scrollTo } = usePortfolioUI();
   const [stageLabel, setStageLabel] = useState(screens[0]?.title ?? 'Selected Work');
   const [activeIndex, setActiveIndex] = useState<number>(0);
+
+  const activeIndexRef = useRef<number>(0);
+  const jumpingRef = useRef(false);
+  const jumpAnimationsRef = useRef<ReturnType<typeof animate>[]>([]);
+  const jumpProgressRef = useRef<number | null>(null);
+  const jumpTopRef = useRef<number | null>(null);
 
   const { scrollYProgress } = useScroll({
     target: trackRef,
     offset: ['start start', 'end end'],
   });
 
-  const smooth = useSpring(scrollYProgress, {
-    stiffness: 160,
-    damping: 30,
-    mass: 0.4,
-  });
+  const initialCamera = useMemo<CameraState>(
+    () => SCREEN_CAMERAS[0] ?? { x: 0, y: 0, scale: 1 },
+    [],
+  );
+  const cameraX = useMotionValue(initialCamera.x);
+  const cameraY = useMotionValue(initialCamera.y);
+  const cameraScale = useMotionValue(initialCamera.scale);
 
-  // 2x2 giant canvas (200vw x 200vh), positioned left: -50vw, top: -50vh, origin: center center
-  // Stops: 0 (+50vw,+50vh), 1 (-50vw,+50vh), 2 (+50vw,-50vh), 3 (-50vw,-50vh), overview (0,0)
-  const stops = [0, 0.08, 0.18, 0.24, 0.34, 0.42, 0.52, 0.57, 0.66, 0.74, 0.83, 0.87, 0.94, 1];
-  const scale = useTransform(
-    smooth,
-    stops,
-    [1, 1, 0.35, 0.35, 1, 1, 0.35, 0.35, 1, 1, 0.35, 0.35, 1, 1],
-  );
-  const x = useTransform(
-    smooth,
-    stops,
-    ['50vw', '50vw', '0vw', '0vw', '-50vw', '-50vw', '0vw', '0vw', '50vw', '50vw', '0vw', '0vw', '-50vw', '-50vw'],
-  );
-  const y = useTransform(
-    smooth,
-    stops,
-    ['50vh', '50vh', '0vh', '0vh', '50vh', '50vh', '0vh', '0vh', '-50vh', '-50vh', '0vh', '0vh', '-50vh', '-50vh'],
+  const x = useTransform(cameraX, (value) => `${value}vw`);
+  const y = useTransform(cameraY, (value) => `${value}vh`);
+  const scale = cameraScale;
+
+  const applyCamera = useCallback(
+    (camera: CameraState) => {
+      cameraX.set(camera.x);
+      cameraY.set(camera.y);
+      cameraScale.set(camera.scale);
+    },
+    [cameraX, cameraY, cameraScale],
   );
 
-  // Sync HUD label + ambient room glow to current camera stop
+  const stopJumpAnimations = useCallback(() => {
+    jumpAnimationsRef.current.forEach((animation) => animation.stop());
+    jumpAnimationsRef.current = [];
+  }, []);
+
+  const syncStage = useCallback(
+    (p: number) => {
+      const nextIndex = stageAtProgress(p);
+      if (nextIndex === activeIndexRef.current) return;
+      activeIndexRef.current = nextIndex;
+
+      setActiveIndex(nextIndex);
+      if (nextIndex === -1) {
+        setStageLabel('Overview · 4 Systems');
+        setAmbientHex('#FFFFFF');
+      } else {
+        const screen = screens[nextIndex];
+        setStageLabel(screen?.title ?? 'Selected Work');
+        setAmbientHex(screen?.accent_hex ?? '#FFFFFF');
+      }
+    },
+    [screens, setAmbientHex],
+  );
+
+  const finishJump = useCallback(() => {
+    if (!jumpingRef.current) return;
+    stopJumpAnimations();
+    jumpingRef.current = false;
+
+    const top = jumpTopRef.current;
+    const targetProgress = jumpProgressRef.current ?? scrollYProgress.get();
+    jumpTopRef.current = null;
+    jumpProgressRef.current = null;
+
+    // Land the scrollbar exactly on target, then hand control back to scroll.
+    if (top !== null) scrollTo(top, { immediate: true });
+    applyCamera(cameraAtProgress(targetProgress));
+    syncStage(targetProgress);
+  }, [applyCamera, scrollTo, scrollYProgress, stopJumpAnimations, syncStage]);
+
+  const cancelJump = useCallback(
+    (resyncToScroll: boolean) => {
+      if (!jumpingRef.current) return;
+      stopJumpAnimations();
+      jumpingRef.current = false;
+      jumpTopRef.current = null;
+      jumpProgressRef.current = null;
+
+      if (resyncToScroll) {
+        const p = scrollYProgress.get();
+        applyCamera(cameraAtProgress(p));
+        syncStage(p);
+      }
+    },
+    [applyCamera, scrollYProgress, stopJumpAnimations, syncStage],
+  );
+
   useMotionValueEvent(scrollYProgress, 'change', (p) => {
-    const isOverview =
-      (p > 0.14 && p < 0.28) || (p > 0.47 && p < 0.61) || (p > 0.79 && p < 0.9);
-    if (isOverview) {
-      setActiveIndex(-1);
-      setStageLabel('Overview · 4 Systems');
-      return;
-    }
-    const idx = p < 0.28 ? 0 : p < 0.61 ? 1 : p < 0.9 ? 2 : 3;
-    if (idx !== activeIndex && screens[idx]) {
-      setActiveIndex(idx);
-      setStageLabel(screens[idx].title);
-      setAmbientHex(screens[idx].accent_hex);
-    }
+    if (jumpingRef.current) return;
+    applyCamera(cameraAtProgress(p));
+    syncStage(p);
   });
 
-  const jumpToScreen = (idx: number) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const targets = [0.02, 0.38, 0.7, 0.98];
-    const maxScroll = el.offsetHeight - window.innerHeight;
-    const top = el.offsetTop + maxScroll * (targets[idx] ?? 0);
-    window.scrollTo({ top, behavior: 'smooth' });
-  };
+  useEffect(() => {
+    if (reducedMotion) return;
+    const p = scrollYProgress.get();
+    applyCamera(cameraAtProgress(p));
+    syncStage(p);
+  }, [applyCamera, reducedMotion, scrollYProgress, syncStage]);
+
+  // Real user input during a jump cancels it and returns control to scrolling.
+  useEffect(() => {
+    const interrupt = () => cancelJump(true);
+    window.addEventListener('wheel', interrupt, { passive: true });
+    window.addEventListener('touchstart', interrupt, { passive: true });
+    window.addEventListener('keydown', interrupt);
+    return () => {
+      window.removeEventListener('wheel', interrupt);
+      window.removeEventListener('touchstart', interrupt);
+      window.removeEventListener('keydown', interrupt);
+    };
+  }, [cancelJump]);
+
+  const jumpToScreen = useCallback(
+    (idx: number) => {
+      const el = trackRef.current;
+      const screen = screens[idx];
+      if (!el || !screen) return;
+      if (idx === activeIndexRef.current && !jumpingRef.current) return;
+
+      stopJumpAnimations();
+      jumpingRef.current = true;
+
+      const targetProgress = SCREEN_PROGRESS[idx] ?? 0;
+      const targetCamera = SCREEN_CAMERAS[idx] ?? initialCamera;
+      jumpProgressRef.current = targetProgress;
+
+      const maxScroll = el.offsetHeight - window.innerHeight;
+      const trackTop = el.getBoundingClientRect().top + window.scrollY;
+      const top = trackTop + maxScroll * targetProgress;
+      jumpTopRef.current = top;
+
+      activeIndexRef.current = idx;
+      setActiveIndex(idx);
+      setStageLabel(screen.title);
+      setAmbientHex(screen.accent_hex);
+
+      const keyframes = jumpCameraKeyframes(
+        { x: cameraX.get(), y: cameraY.get(), scale: cameraScale.get() },
+        targetCamera,
+      );
+      const options = { duration: 0.9, ease: [0.22, 1, 0.36, 1] as const };
+
+      jumpAnimationsRef.current = [
+        animate(cameraX, keyframes.x, { ...options, onComplete: finishJump }),
+        animate(cameraY, keyframes.y, options),
+        animate(cameraScale, keyframes.scale, options),
+      ];
+
+      scrollTo(top, { duration: 0.9 });
+    },
+    [
+      cameraScale,
+      cameraX,
+      cameraY,
+      finishJump,
+      initialCamera,
+      screens,
+      scrollTo,
+      setAmbientHex,
+      stopJumpAnimations,
+    ],
+  );
 
   return (
     <section id="selected-work" className="relative z-10">
@@ -258,12 +377,40 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
             Built to solve hard, real problems.
           </h2>
         </div>
-        <Link
-          href="/work"
-          className="inline-flex items-center gap-1.5 type-hud-label text-[#A7B0BE] hover:text-white transition-colors"
-        >
-          View All ({projects.length}) <ArrowUpRight className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex items-center gap-5">
+          {!reducedMotion && (
+            <div className="hidden items-center gap-2.5 sm:flex">
+              {screens.map((screen, i) => (
+                <button
+                  key={screen.id}
+                  type="button"
+                  onClick={() => jumpToScreen(i)}
+                  aria-label={`Jump to ${screen.title}`}
+                  className={`group flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider transition-colors cursor-pointer ${
+                    activeIndex === i ? 'text-white' : 'text-[#747F91] hover:text-[#A7B0BE]'
+                  }`}
+                >
+                  <span
+                    className="h-2 w-2 rounded-sm border transition-all duration-300"
+                    style={{
+                      borderColor: screen.accent_hex,
+                      backgroundColor: activeIndex === i ? screen.accent_hex : 'transparent',
+                      boxShadow:
+                        activeIndex === i ? `0 0 12px -2px ${screen.accent_hex}` : 'none',
+                    }}
+                  />
+                  0{i + 1}
+                </button>
+              ))}
+            </div>
+          )}
+          <Link
+            href="/work"
+            className="inline-flex items-center gap-1.5 type-hud-label text-[#A7B0BE] hover:text-white transition-colors"
+          >
+            View All ({projects.length}) <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
 
       {/* Desktop Cinema Sticky Multi-Screen Camera Track (height: 400vh) */}
@@ -333,7 +480,7 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
               </span>
               <div className="h-[2px] w-40 overflow-hidden rounded-full bg-white/10">
                 <motion.div
-                  style={{ scaleX: smooth, transformOrigin: 'left center' }}
+                  style={{ scaleX: scrollYProgress, transformOrigin: 'left center' }}
                   className="h-full w-full bg-[#FF5A26]"
                 />
               </div>

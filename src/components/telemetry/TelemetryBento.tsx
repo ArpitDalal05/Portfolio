@@ -113,7 +113,13 @@ export function TelemetryBento({
 
               <div className="surface-telemetry-inset absolute flex h-[132px] w-[132px] flex-col items-center justify-center rounded-full">
                 <span className="type-telemetry-num text-white">{active.level_score}</span>
-                <span className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#747F91]">
+                <span
+                  className={`mt-1 max-w-[114px] px-1 text-center font-mono uppercase text-[#747F91] ${
+                    active.label.length > 14
+                      ? 'break-words text-[8px] leading-[1.3] tracking-[0.05em]'
+                      : 'text-[10px] tracking-[0.14em]'
+                  }`}
+                >
                   {active.label}
                 </span>
               </div>
@@ -148,7 +154,7 @@ export function TelemetryBento({
                   key={skill.id}
                   type="button"
                   onClick={() => setActiveIdx(idx)}
-                  className={`rounded-xl px-3 py-2.5 text-center font-mono text-[11px] transition-[background-color,color,transform,box-shadow] duration-150 active:scale-[0.97] cursor-pointer ${
+                  className={`rounded-xl px-3 py-2.5 text-center font-mono text-[11px] leading-tight break-words transition-[background-color,color,transform,box-shadow] duration-150 active:scale-[0.97] cursor-pointer ${
                     selected
                       ? 'bg-[#1E90FF] text-white font-semibold shadow-[0_0_24px_-4px_rgba(30,144,255,0.65)]'
                       : 'surface-telemetry-inset text-[#A7B0BE] hover:text-white'
@@ -174,7 +180,7 @@ export function TelemetryBento({
 
             <div className="mt-6 flex items-baseline gap-2">
               <span className="type-telemetry-num text-white">{github.total_commits_year}</span>
-              <span className="text-xs text-[#747F91]">contributions / yr</span>
+              <span className="text-xs text-[#747F91]">commit/yr</span>
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-3">

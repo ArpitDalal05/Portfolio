@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -16,6 +16,7 @@ interface PortfolioUIContextValue {
   cmdOpen: boolean;
   setCmdOpen: (open: boolean) => void;
   reducedMotion: boolean;
+  scrollTo: (top: number, options?: { duration?: number; immediate?: boolean }) => void;
 }
 
 const PortfolioUIContext = createContext<PortfolioUIContextValue>({
@@ -26,6 +27,7 @@ const PortfolioUIContext = createContext<PortfolioUIContextValue>({
   cmdOpen: false,
   setCmdOpen: () => {},
   reducedMotion: false,
+  scrollTo: () => {},
 });
 
 export function usePortfolioUI() {
@@ -37,6 +39,7 @@ export function PortfolioProviders({ children }: { children: React.ReactNode }) 
   const [menuOpen, setMenuOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const lenisRef = useRef<Lenis | null>(null);
 
   const setAmbientHex = useCallback((hex: string) => {
     setAmbientHexState(hex);
@@ -44,6 +47,23 @@ export function PortfolioProviders({ children }: { children: React.ReactNode }) 
       document.documentElement.style.setProperty('--ambient-rgb', hexToRgbTriplet(hex));
     }
   }, []);
+
+  const scrollTo = useCallback(
+    (top: number, options?: { duration?: number; immediate?: boolean }) => {
+      const lenis = lenisRef.current;
+      if (lenis) {
+        lenis.scrollTo(top, {
+          duration: options?.duration ?? 1.05,
+          immediate: options?.immediate ?? false,
+        });
+        return;
+      }
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top, behavior: options?.immediate ? 'auto' : 'smooth' });
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -77,6 +97,7 @@ export function PortfolioProviders({ children }: { children: React.ReactNode }) 
       smoothWheel: true,
       syncTouch: false,
     });
+    lenisRef.current = lenis;
     lenis.on('scroll', ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);
@@ -85,12 +106,22 @@ export function PortfolioProviders({ children }: { children: React.ReactNode }) 
     return () => {
       gsap.ticker.remove(tick);
       lenis.destroy();
+      lenisRef.current = null;
     };
   }, [reducedMotion]);
 
   return (
     <PortfolioUIContext.Provider
-      value={{ ambientHex, setAmbientHex, menuOpen, setMenuOpen, cmdOpen, setCmdOpen, reducedMotion }}
+      value={{
+        ambientHex,
+        setAmbientHex,
+        menuOpen,
+        setMenuOpen,
+        cmdOpen,
+        setCmdOpen,
+        reducedMotion,
+        scrollTo,
+      }}
     >
       {children}
     </PortfolioUIContext.Provider>

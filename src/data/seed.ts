@@ -298,7 +298,7 @@ export const SEED_SKILL_PILLARS: SkillPillarRecord[] = [
   {
     id: 'skill-ai',
     slug: 'ai-agents',
-    label: 'AI & Agents',
+    label: 'AI and ML',
     level_score: 90,
     project_count: 4,
     accent_hex: '#FF5A26',
@@ -320,7 +320,7 @@ export const SEED_SKILL_PILLARS: SkillPillarRecord[] = [
   {
     id: 'skill-mobile',
     slug: 'mobile-mesh',
-    label: 'Mobile & Mesh',
+    label: 'Android Dev and Networking',
     level_score: 84,
     project_count: 2,
     accent_hex: '#38BDF8',

@@ -30,7 +30,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="en" className="dark">
-      <body className="bg-[#0B0D10] text-[#F4F5F7] antialiased">
+      <body
+        className="bg-[#0B0D10] text-[#F4F5F7] antialiased"
+        suppressHydrationWarning
+      >
         <PortfolioProviders>
           {/* Ambient GPU-friendly radial glow & analog grain overlay */}
           <div className="ambient-bleed-layer" aria-hidden="true" />
