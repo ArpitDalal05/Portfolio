@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Copy, Download, X } from 'lucide-react';
-import { toast } from 'sonner';
+import { copyToClipboard } from '@/lib/clipboard';
 import { usePortfolioUI } from './PortfolioProviders';
 import type { SiteSettingsRecord } from '@/types/portfolio';
 
@@ -19,10 +19,7 @@ const ITEMS = [
 export function MenuOverlay({ settings }: { settings: SiteSettingsRecord }) {
   const { menuOpen, setMenuOpen } = usePortfolioUI();
 
-  const copyEmail = async () => {
-    await navigator.clipboard.writeText(settings.email);
-    toast.success('Email copied to clipboard', { description: settings.email });
-  };
+  const copyEmail = () => copyToClipboard(settings.email);
 
   return (
     <AnimatePresence>

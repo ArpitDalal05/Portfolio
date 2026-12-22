@@ -84,26 +84,30 @@ export async function submitInquiry(
   // Optional Resend email notification when key configured
   const resendKey = process.env.RESEND_API_KEY;
   const adminEmail = process.env.ADMIN_EMAIL ?? 'arpit.dalal23@vit.edu';
+  let emailFailed = false;
   if (resendKey) {
     try {
       const resend = new Resend(resendKey);
-      await resend.emails.send({
+      const { error } = await resend.emails.send({
         from: 'Portfolio <onboarding@resend.dev>',
         to: adminEmail,
         replyTo: parsed.data.email,
         subject: `[${ticketId}] ${parsed.data.projectType} from ${parsed.data.name}`,
         text: `Name: ${parsed.data.name}\nEmail: ${parsed.data.email}\nType: ${parsed.data.projectType}\nBudget: ${parsed.data.budget || 'N/A'}\n\n${parsed.data.message}`,
       });
+      emailFailed = Boolean(error);
     } catch {
-      // Do not fail inquiry if email transport hiccups after DB save
+      emailFailed = true;
     }
   }
 
   return {
     ok: true,
     ticketId,
-    message: admin
-      ? 'Message delivered. Arpit will reply soon.'
-      : 'Preview mode: validation passed! Connect Supabase/Resend env vars for live inbox delivery.',
+    message: emailFailed
+      ? 'Message saved, but the notification email failed. Please email arpit.dalal23@vit.edu directly.'
+      : admin
+        ? 'Message delivered. Arpit will reply soon.'
+        : 'Preview mode: validation passed! Connect Supabase/Resend env vars for live inbox delivery.',
   };
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight, Github } from 'lucide-react';
@@ -165,6 +166,46 @@ export default async function CaseStudyPage({
                   <code>{block.code}</code>
                 </pre>
               </div>
+            );
+          }
+
+          if (block.type === 'media_full') {
+            const aspect =
+              block.aspect === '16/9'
+                ? 'aspect-video'
+                : block.aspect === '4/3'
+                  ? 'aspect-[4/3]'
+                  : 'aspect-[16/10]';
+            return (
+              <figure key={i}>
+                <div className={`relative w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0E1116] ${aspect}`}>
+                  <Image
+                    src={block.url}
+                    alt={block.alt}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 760px"
+                    className="object-cover"
+                  />
+                </div>
+                {block.caption && (
+                  <figcaption className="mt-2 text-center font-mono text-[11px] text-[#747F91]">
+                    {block.caption}
+                  </figcaption>
+                )}
+              </figure>
+            );
+          }
+
+          if (block.type === 'quote') {
+            return (
+              <blockquote key={i} className="border-l-2 border-[#FF5A26]/60 pl-6">
+                <p className="font-heading text-xl leading-relaxed text-white sm:text-2xl">
+                  “{block.text}”
+                </p>
+                {block.author && (
+                  <footer className="mt-3 type-hud-label text-[#747F91]">— {block.author}</footer>
+                )}
+              </blockquote>
             );
           }
 

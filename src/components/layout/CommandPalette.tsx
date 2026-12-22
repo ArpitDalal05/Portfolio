@@ -4,7 +4,7 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Command } from 'cmdk';
 import { ArrowUpRight, Copy, Download, FileCode2, Home, Mail, User } from 'lucide-react';
-import { toast } from 'sonner';
+import { copyToClipboard } from '@/lib/clipboard';
 import { usePortfolioUI } from './PortfolioProviders';
 import type { ProjectRecord, SiteSettingsRecord } from '@/types/portfolio';
 
@@ -90,8 +90,7 @@ export function CommandPalette({
             <Command.Group heading="Actions" className="mt-2 px-2 py-1.5 text-[11px] font-mono uppercase tracking-widest text-[#747F91]">
               <Command.Item
                 onSelect={async () => {
-                  await navigator.clipboard.writeText(settings.email);
-                  toast.success('Email copied', { description: settings.email });
+                  await copyToClipboard(settings.email, 'Email copied');
                   setCmdOpen(false);
                 }}
                 className="mt-0.5 flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[#E2E6EC] aria-selected:bg-white/10"

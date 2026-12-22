@@ -11,7 +11,7 @@ import {
   useScroll,
   useTransform,
 } from 'motion/react';
-import { ArrowUpRight, Github, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Github } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { usePortfolioUI } from '@/components/layout/PortfolioProviders';
 import {
@@ -57,22 +57,25 @@ export function ProjectVisualSlab({
         className="pointer-events-none absolute -right-12 -top-12 h-64 w-64 rounded-full opacity-25 blur-3xl"
         style={{ backgroundColor: project.accent_hex }}
       />
-      <div className="relative flex items-center justify-between">
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-[#34D399]">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          AES-256 Encrypted QR
+      <div className="relative flex items-center justify-between gap-3">
+        <span
+          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] uppercase tracking-wider"
+          style={{ color: project.accent_hex }}
+        >
+          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: project.accent_hex }} />
+          {project.category}
         </span>
-        <span className="font-mono text-xs text-[#747F91]">LIVE · VERCEL</span>
+        <span className="font-mono text-xs text-[#747F91]">{project.year}</span>
       </div>
       <div className="relative">
         <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#747F91]">
-          PAYLOAD / RETAIL TAG
+          {project.subtitle || project.title}
         </p>
-        <p className="mt-2 font-mono text-xs sm:text-sm text-[#34D399]/90 break-all">
-          U2FsdGVkX19xK7mP8vQ2rT9bN4zH1wL6...
+        <p className="mt-2 font-mono text-xs sm:text-sm text-white/90 break-words">
+          {project.outcome_metric}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {['Next.js', 'Supabase', 'Thermal Print'].map((tag) => (
+          {project.tech_stack.slice(0, 4).map((tag) => (
             <span
               key={tag}
               className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-[#A7B0BE]"

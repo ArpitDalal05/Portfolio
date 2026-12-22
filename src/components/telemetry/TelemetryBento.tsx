@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Award, BookOpen, Download, GitBranch, Star } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Button } from '@/components/ui/Button';
+import { pad2 } from '@/lib/utils';
 import type { GitHubStatsRecord, SiteSettingsRecord, SkillPillarRecord } from '@/types/portfolio';
 
 export function TelemetryBento({
@@ -19,7 +20,8 @@ export function TelemetryBento({
   publicationsCount: number;
   certificationsCount: number;
 }) {
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [activeIdxRaw, setActiveIdx] = useState(0);
+  const activeIdx = Math.min(activeIdxRaw, Math.max(0, skills.length - 1));
   const [localTime, setLocalTime] = useState('--:-- IST');
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export function TelemetryBento({
           }).format(new Date()) + ' IST',
         );
       } catch {
-        setLocalTime('Pune, IST');
+        setLocalTime('--:--');
       }
     };
     update();
@@ -42,13 +44,15 @@ export function TelemetryBento({
     return () => clearInterval(id);
   }, [settings.timezone]);
 
-  const active = skills[activeIdx] ?? skills[0];
+  const active = skills[activeIdx];
   const radius = 84;
   const circumference = 2 * Math.PI * radius;
   const arcSpan = circumference * 0.78;
-  const strokeDashoffset = arcSpan * (1 - active.level_score / 100);
+  const levelScore = Math.min(100, Math.max(0, active?.level_score ?? 0));
+  const strokeDashoffset = arcSpan * (1 - levelScore / 100);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!skills.length) return;
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       setActiveIdx((i) => (i + 1) % skills.length);
@@ -58,7 +62,7 @@ export function TelemetryBento({
     }
   };
 
-  const maxWeek = Math.max(...github.contribution_weeks, 1);
+  const maxWeek = Math.max(1, ...(github.contribution_weeks ?? []));
 
   return (
     <section className="relative z-10 mx-auto max-w-[1280px] px-5 py-20 sm:px-8 lg:px-12">
@@ -77,6 +81,12 @@ export function TelemetryBento({
           aria-label="Interactive skill dial. Use left and right arrow keys or buttons to switch skill pillars."
           className="surface-telemetry relative overflow-hidden rounded-[24px] p-6 sm:p-8 lg:col-span-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E90FF]/60"
         >
+          {!active ? (
+            <p className="py-12 text-center font-mono text-xs uppercase tracking-wider text-[#747F91]">
+              No skill pillars configured.
+            </p>
+          ) : (
+          <>
           <div className="flex flex-col items-center gap-8 sm:flex-row">
             {/* Glowing SVG Rotary Gauge */}
             <div className="relative flex h-[220px] w-[220px] shrink-0 items-center justify-center">
@@ -112,7 +122,7 @@ export function TelemetryBento({
               </svg>
 
               <div className="surface-telemetry-inset absolute flex h-[132px] w-[132px] flex-col items-center justify-center rounded-full">
-                <span className="type-telemetry-num text-white">{active.level_score}</span>
+                <span className="type-telemetry-num text-white">{levelScore}</span>
                 <span
                   className={`mt-1 max-w-[114px] px-1 text-center font-mono uppercase text-[#747F91] ${
                     active.label.length > 14
@@ -128,7 +138,7 @@ export function TelemetryBento({
             {/* Pillar Details + Selector Buttons */}
             <div className="min-w-0 flex-1 text-center sm:text-left">
               <p className="type-hud-label" style={{ color: active.accent_hex }}>
-                PILLAR 0{activeIdx + 1} · {active.project_count} PROJECTS
+                PILLAR {pad2(activeIdx + 1)} · {active.project_count} PROJECTS
               </p>
               <h3 className="mt-2 font-heading text-2xl font-semibold text-white">{active.label}</h3>
               <p className="mt-2 text-sm leading-relaxed text-[#A7B0BE]">{active.description}</p>
@@ -165,6 +175,8 @@ export function TelemetryBento({
               );
             })}
           </div>
+          </>
+          )}
         </div>
 
         {/* Card B: GitHub Pulse */}
@@ -206,7 +218,7 @@ export function TelemetryBento({
           {/* 24-week contribution sparkline bars */}
           <div className="mt-7">
             <div className="flex h-16 items-end gap-1" aria-label="24-week contribution sparkline">
-              {github.contribution_weeks.map((count, i) => (
+              {(github.contribution_weeks ?? []).map((count, i) => (
                 <div
                   key={i}
                   title={`Week ${i + 1}: ${count} contributions`}
@@ -233,7 +245,7 @@ export function TelemetryBento({
                 <BookOpen className="h-3.5 w-3.5 text-[#FF5A26]" /> Papers
               </p>
               <p className="mt-2 font-heading text-3xl font-light text-white tabular-nums">
-                0{publicationsCount}
+                {pad2(publicationsCount)}
               </p>
             </div>
             <div>
@@ -241,7 +253,7 @@ export function TelemetryBento({
                 <Award className="h-3.5 w-3.5 text-[#1E90FF]" /> Certs
               </p>
               <p className="mt-2 font-heading text-3xl font-light text-white tabular-nums">
-                0{certificationsCount}
+                {pad2(certificationsCount)}
               </p>
             </div>
             <div>

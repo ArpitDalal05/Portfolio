@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import React from 'react';
 import { ArrowUpRight, Download, GraduationCap } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { pad2 } from '@/lib/utils';
 import {
   getCertifications,
   getExperience,
@@ -91,7 +92,7 @@ export default async function AboutPage() {
 
       {/* Publications */}
       <div className="mt-14">
-        <h2 className="type-hud-label text-[#FF5A26]">PUBLICATIONS (0{publications.length})</h2>
+        <h2 className="type-hud-label text-[#FF5A26]">PUBLICATIONS ({pad2(publications.length)})</h2>
         <div className="mt-5 divide-y divide-white/[0.08] rounded-[24px] border border-white/[0.08] bg-[#151920]/70 px-6">
           {publications.map((pub) => (
             <div key={pub.id} className="flex flex-col gap-2 py-5 sm:flex-row sm:items-center sm:justify-between">
@@ -121,7 +122,7 @@ export default async function AboutPage() {
 
       {/* Certifications */}
       <div className="mt-14">
-        <h2 className="type-hud-label text-[#34D399]">CERTIFICATIONS (0{certifications.length})</h2>
+        <h2 className="type-hud-label text-[#34D399]">CERTIFICATIONS ({pad2(certifications.length)})</h2>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {certifications.map((c) => (
             <div key={c.id} className="surface-telemetry rounded-2xl p-5">

@@ -24,7 +24,11 @@ export function CustomCursor() {
 
   useEffect(() => {
     const fine = window.matchMedia('(pointer: fine)').matches;
-    if (!fine || reducedMotion) return;
+    if (!fine || reducedMotion) {
+      setEnabled(false);
+      setVisible(false);
+      return;
+    }
     setEnabled(true);
 
     const onMove = (e: PointerEvent) => {
@@ -45,6 +49,8 @@ export function CustomCursor() {
     window.addEventListener('pointerup', onUp, { passive: true });
     document.addEventListener('pointerleave', onLeave);
     return () => {
+      setEnabled(false);
+      setVisible(false);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);

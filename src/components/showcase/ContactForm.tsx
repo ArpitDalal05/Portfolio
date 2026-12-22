@@ -2,7 +2,7 @@
 
 import React, { useActionState, useState } from 'react';
 import { CheckCircle2, Copy, Loader2, Send } from 'lucide-react';
-import { toast } from 'sonner';
+import { copyToClipboard } from '@/lib/clipboard';
 import { submitInquiry, type ContactActionState } from '@/lib/actions/contact';
 import { Button } from '@/components/ui/Button';
 
@@ -14,10 +14,7 @@ export function ContactForm({ email }: { email: string }) {
   const [state, action, pending] = useActionState(submitInquiry, initialState);
   const [projectType, setProjectType] = useState<string>('Full-Stack Build');
 
-  const copyEmail = async () => {
-    await navigator.clipboard.writeText(email);
-    toast.success('Email copied', { description: email });
-  };
+  const copyEmail = () => copyToClipboard(email, 'Email copied');
 
   if (state.ok) {
     return (

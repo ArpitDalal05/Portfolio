@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { ArrowUpRight, LayoutGrid, List, Search } from 'lucide-react';
 import { ProjectVisualSlab } from './FeaturedWorksList';
 import { usePortfolioUI } from '@/components/layout/PortfolioProviders';
+import { pad2 } from '@/lib/utils';
 import type { ProjectCategory, ProjectRecord } from '@/types/portfolio';
 
 const CATEGORIES: { id: 'all' | ProjectCategory; label: string }[] = [
   { id: 'all', label: 'All' },
+  { id: 'design', label: 'Design' },
   { id: 'systems', label: 'Systems & AI' },
   { id: 'fullstack', label: 'Full-Stack' },
   { id: 'experiment', label: 'Experiments' },
@@ -28,7 +30,7 @@ export function WorkArchiveClient({ projects }: { projects: ProjectRecord[] }) {
         !q ||
         p.title.toLowerCase().includes(q) ||
         p.summary.toLowerCase().includes(q) ||
-        p.tech_stack.some((t) => t.toLowerCase().includes(q));
+        (p.tech_stack ?? []).some((t) => t.toLowerCase().includes(q));
       return catOk && qOk;
     });
   }, [projects, cat, query]);
@@ -144,7 +146,7 @@ export function WorkArchiveClient({ projects }: { projects: ProjectRecord[] }) {
               className="group flex flex-col gap-3 py-6 transition-colors hover:bg-white/[0.02] sm:flex-row sm:items-center sm:justify-between sm:px-4"
             >
               <div className="flex items-baseline gap-5">
-                <span className="font-mono text-xs text-[#747F91]">0{i + 1}</span>
+                <span className="font-mono text-xs text-[#747F91]">{pad2(i + 1)}</span>
                 <div>
                   <h2 className="font-heading text-xl font-semibold text-white group-hover:text-[#FF5A26] transition-colors">
                     {project.title}

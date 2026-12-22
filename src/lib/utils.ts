@@ -5,6 +5,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function pad2(n: number): string {
+  return String(Math.max(0, Math.floor(n) || 0)).padStart(2, '0');
+}
+
 export function hexToRgbTriplet(hex: string, fallback = '255, 90, 38'): string {
   const clean = hex.replace('#', '').trim();
   if (!/^[0-9a-fA-F]{6}$/.test(clean)) return fallback;
@@ -16,6 +20,7 @@ export function hexToRgbTriplet(hex: string, fallback = '255, 90, 38'): string {
 
 export function formatRelativeDate(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(diffMs)) return 'Unknown';
   const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';

@@ -3,15 +3,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { Copy } from 'lucide-react';
-import { toast } from 'sonner';
+import { copyToClipboard } from '@/lib/clipboard';
 import { Button } from '@/components/ui/Button';
 import type { SiteSettingsRecord } from '@/types/portfolio';
 
 export function ClosingContactCTA({ settings }: { settings: SiteSettingsRecord }) {
-  const copy = async () => {
-    await navigator.clipboard.writeText(settings.email);
-    toast.success('Email copied to clipboard', { description: settings.email });
-  };
+  const copy = () => copyToClipboard(settings.email);
 
   return (
     <section className="relative z-10 mx-auto max-w-[1120px] px-5 py-24 text-center sm:px-8 lg:py-32">
