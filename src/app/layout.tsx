@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Toaster } from 'sonner';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import '@/styles/globals.css';
 import { PortfolioProviders } from '@/components/layout/PortfolioProviders';
 import { TopWhisperBar } from '@/components/layout/TopWhisperBar';
@@ -62,6 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               className: '!surface-glass-strong !text-[#F4F5F7] !border-white/15',
             }}
           />
+          <SpeedInsights />
         </PortfolioProviders>
       </body>
     </html>
