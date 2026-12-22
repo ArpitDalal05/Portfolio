@@ -2,7 +2,6 @@ import { unstable_cache } from 'next/cache';
 import {
   SEED_CERTIFICATIONS,
   SEED_EXPERIENCE,
-  SEED_GITHUB_STATS,
   SEED_NOW_ITEMS,
   SEED_PROJECTS,
   SEED_PUBLICATIONS,
@@ -10,13 +9,9 @@ import {
   SEED_SKILL_PILLARS,
 } from '@/data/seed';
 import { createServerSupabase, isSupabaseConfigured } from '@/lib/supabase/server';
-import {
-  normalizeGithubStats,
-  normalizeProject,
-  normalizeSkillPillar,
-} from '@/lib/queries/normalize';
+import { normalizeProject, normalizeSkillPillar } from '@/lib/queries/normalize';
+import { fetchGithubStats } from '@/lib/github';
 import type {
-  GitHubStatsRecord,
   NowItemRecord,
   ProjectCategory,
   ProjectRecord,
@@ -115,19 +110,6 @@ async function fetchSkillPillars(): Promise<SkillPillarRecord[]> {
   }
 }
 
-async function fetchGithubStats(): Promise<GitHubStatsRecord> {
-  if (!isSupabaseConfigured()) return SEED_GITHUB_STATS;
-  try {
-    const supabase = createServerSupabase();
-    if (!supabase) return SEED_GITHUB_STATS;
-    const { data, error } = await supabase.from('github_stats_cache').select('*').eq('id', 1).maybeSingle();
-    if (error || !data) return SEED_GITHUB_STATS;
-    return normalizeGithubStats(data as Partial<GitHubStatsRecord>, SEED_GITHUB_STATS);
-  } catch {
-    return SEED_GITHUB_STATS;
-  }
-}
-
 const CACHE_REVALIDATE = 3600;
 
 export const getSiteSettings = unstable_cache(fetchSiteSettings, ['site-settings'], {
@@ -150,7 +132,7 @@ export const getSkillPillars = unstable_cache(fetchSkillPillars, ['skill-pillars
   revalidate: CACHE_REVALIDATE,
 });
 
-export const getGithubStats = unstable_cache(fetchGithubStats, ['github-stats'], {
+export const getGithubStats = unstable_cache(fetchGithubStats, ['github-stats-v2'], {
   tags: ['github'],
   revalidate: CACHE_REVALIDATE,
 });

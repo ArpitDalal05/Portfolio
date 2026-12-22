@@ -1,9 +1,4 @@
-import type {
-  GitHubStatsRecord,
-  ProjectCategory,
-  ProjectRecord,
-  SkillPillarRecord,
-} from '@/types/portfolio';
+import type { ProjectCategory, ProjectRecord, SkillPillarRecord } from '@/types/portfolio';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const CATEGORIES: ProjectCategory[] = ['design', 'fullstack', 'systems', 'experiment'];
@@ -71,24 +66,5 @@ export function normalizeSkillPillar(
     tools: arr<string>(row.tools).filter((t): t is string => typeof t === 'string'),
     description: str(row.description, fallback.description),
     sort_order: num(row.sort_order, fallback.sort_order),
-  };
-}
-
-export function normalizeGithubStats(
-  row: Partial<GitHubStatsRecord>,
-  fallback: GitHubStatsRecord,
-): GitHubStatsRecord {
-  return {
-    ...(row as GitHubStatsRecord),
-    total_commits_year: Math.max(0, num(row.total_commits_year, fallback.total_commits_year)),
-    public_repos: Math.max(0, num(row.public_repos, fallback.public_repos)),
-    total_stars: Math.max(0, num(row.total_stars, fallback.total_stars)),
-    contribution_weeks: arr<unknown>(row.contribution_weeks)
-      .map((n) => num(n, 0))
-      .filter((n) => n >= 0),
-    pinned_repos: arr(row.pinned_repos),
-    latest_sha: str(row.latest_sha, fallback.latest_sha),
-    synced_at: str(row.synced_at, fallback.synced_at),
-    is_live: true,
   };
 }

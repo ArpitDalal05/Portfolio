@@ -184,10 +184,14 @@ export function TelemetryBento({
           <div>
             <div className="flex items-center justify-between">
               <span className="type-hud-label text-[#A7B0BE]">GITHUB PULSE</span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#34D399]">
-                <span className="live-dot h-1.5 w-1.5 rounded-full bg-[#34D399]" />
-                {github.is_live ? 'LIVE SYNC' : 'SNAPSHOT'}
-              </span>
+              <a
+                href="https://github.com/ArpitDalal05"
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono text-[10px] uppercase tracking-wider text-[#A7B0BE] hover:text-white"
+              >
+                @ARPITDALAL05
+              </a>
             </div>
 
             <div className="mt-6 flex items-baseline gap-2">

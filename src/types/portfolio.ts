@@ -98,7 +98,6 @@ export interface GitHubStatsRecord {
   pinned_repos: PinnedRepo[];
   latest_sha: string;
   synced_at: string;
-  is_live: boolean;
 }
 
 export interface SiteSettingsRecord {

@@ -1,11 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  normalizeGithubStats,
-  normalizeProject,
-  normalizeSkillPillar,
-} from '../src/lib/queries/normalize.ts';
+import { normalizeProject, normalizeSkillPillar } from '../src/lib/queries/normalize.ts';
+import { parseContributionCalendar } from '../src/lib/github.ts';
 
 test('normalizeProject coerces null arrays, bad hex, and full GitHub URLs', () => {
   const p = normalizeProject({
@@ -65,24 +62,17 @@ test('normalizeSkillPillar clamps level_score and coerces tools', () => {
   assert.equal(normalizeSkillPillar({ label: null }, fallback).label, 'AI & ML');
 });
 
-test('normalizeGithubStats coerces week counts and repo arrays', () => {
-  const fallback = {
-    total_commits_year: 100,
-    public_repos: 10,
-    total_stars: 20,
-    contribution_weeks: [1, 2],
-    pinned_repos: [],
-    latest_sha: 'abc123',
-    synced_at: '2026-01-01',
-    is_live: false,
-  };
-
-  const result = normalizeGithubStats(
-    { contribution_weeks: [3, null, 'x', 4], pinned_repos: null, total_stars: undefined },
-    fallback,
-  );
-  assert.deepEqual(result.contribution_weeks, [3, 0, 0, 4]);
-  assert.deepEqual(result.pinned_repos, []);
-  assert.equal(result.total_stars, 20);
-  assert.equal(result.is_live, true);
+test('parseContributionCalendar extracts exact yearly total and 24 weekly buckets', () => {
+  const html = `
+    <h2 id="js-contribution-activity-description">80 contributions in the last year</h2>
+    <td data-date="2026-12-01" data-level="0"></td>
+    <tool-tip for="contribution-day-component-2-49">3 contributions on December 1st.</tool-tip>
+    <td data-date="2026-12-02" data-level="0"></td>
+    <tool-tip for="contribution-day-component-2-49">2 contributions on December 2nd.</tool-tip>
+    <td data-date="2026-12-08" data-level="0"></td>
+    <tool-tip for="contribution-day-component-2-50">No contributions on December 8th.</tool-tip>
+  `;
+  const result = parseContributionCalendar(html);
+  assert.equal(result.total, 80);
+  assert.deepEqual(result.weeks, [5, 0]);
 });
