@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useActionState, useState } from 'react';
+import Script from 'next/script';
 import { CheckCircle2, Copy, Loader2, Send } from 'lucide-react';
 import { copyToClipboard } from '@/lib/clipboard';
 import { submitInquiry, type ContactActionState } from '@/lib/actions/contact';
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 const TYPES = ['Full-Stack Build', 'AI / Agents', 'Research / Collab', 'Internship / Role', 'Other'] as const;
 
 const initialState: ContactActionState = { ok: false };
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export function ContactForm({ email }: { email: string }) {
   const [state, action, pending] = useActionState(submitInquiry, initialState);
@@ -109,6 +111,13 @@ export function ContactForm({ email }: { email: string }) {
         <p className="rounded-xl border border-[#F87171]/30 bg-[#F87171]/10 px-4 py-2.5 text-xs text-[#F87171]">
           {state.message}
         </p>
+      )}
+
+      {turnstileSiteKey && (
+        <div className="flex justify-center">
+          <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
+          <div className="cf-turnstile" data-sitekey={turnstileSiteKey} />
+        </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-4 pt-2">

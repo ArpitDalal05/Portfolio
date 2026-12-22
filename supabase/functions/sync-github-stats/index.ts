@@ -38,8 +38,22 @@ const QUERY = `
 `;
 
 Deno.serve(async (req) => {
-  if (req.method !== 'POST' && req.method !== 'GET') {
+  if (req.method !== 'POST') {
     return new Response('Method not allowed', { status: 405 });
+  }
+
+  const syncSecret = Deno.env.get('SYNC_SECRET');
+  if (!syncSecret) {
+    return Response.json({ ok: false, error: 'Missing SYNC_SECRET' }, { status: 500 });
+  }
+  const provided = new TextEncoder().encode(req.headers.get('x-sync-secret') ?? '');
+  const expected = new TextEncoder().encode(syncSecret);
+  let diff = provided.length ^ expected.length;
+  for (let i = 0; i < Math.max(provided.length, expected.length); i += 1) {
+    diff |= (provided[i] ?? 0) ^ (expected[i] ?? 0);
+  }
+  if (diff !== 0) {
+    return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   }
 
   const token = Deno.env.get('GITHUB_TOKEN');
@@ -101,6 +115,26 @@ Deno.serve(async (req) => {
       language_color: r.primaryLanguage?.color ?? '#747F91',
     }));
 
+    // Real HEAD SHA for the hero/footer colophon (keep existing value if unavailable).
+    let latestSha = '';
+    try {
+      const commitRes = await fetch(
+        `https://api.github.com/repos/${username}/Portfolio/commits?per_page=1`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'User-Agent': 'arpit-portfolio-sync',
+          },
+        },
+      );
+      if (commitRes.ok) {
+        const commits = await commitRes.json();
+        latestSha = typeof commits?.[0]?.sha === 'string' ? commits[0].sha : '';
+      }
+    } catch {
+      // Leave latest_sha untouched on the existing row.
+    }
+
     const supabase = createClient(supabaseUrl, serviceKey);
     const { error } = await supabase.from('github_stats_cache').upsert({
       id: 1,
@@ -109,7 +143,7 @@ Deno.serve(async (req) => {
       total_stars: totalStars,
       contribution_weeks: weeks,
       pinned_repos: pinned,
-      latest_sha: 'live',
+      ...(latestSha ? { latest_sha: latestSha } : {}),
       synced_at: new Date().toISOString(),
     });
 

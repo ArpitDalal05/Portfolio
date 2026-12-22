@@ -6,8 +6,8 @@ import { FeaturedWorksList } from '@/components/showcase/FeaturedWorksList';
 import { TelemetryBento } from '@/components/telemetry/TelemetryBento';
 import { ClosingContactCTA } from '@/components/showcase/ClosingContactCTA';
 import {
+  getAllProjects,
   getCertifications,
-  getFeaturedProjects,
   getGithubStats,
   getPublications,
   getSiteSettings,
@@ -19,7 +19,7 @@ export const revalidate = 3600;
 export default async function HomePage() {
   const [settings, featuredProjects, skills, github] = await Promise.all([
     getSiteSettings(),
-    getFeaturedProjects(),
+    getAllProjects(),
     getSkillPillars(),
     getGithubStats(),
   ]);

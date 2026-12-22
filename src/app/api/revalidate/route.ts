@@ -18,12 +18,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: 'Invalid signature' }, { status: 401 });
   }
 
-  let tags: string[] = ['projects', 'github', 'now', 'skills', 'settings'];
-  try {
-    const json = JSON.parse(bodyText) as { tags?: string[] };
-    if (Array.isArray(json.tags) && json.tags.length > 0) tags = json.tags;
-  } catch {
-    // fallback to core tags
+  const allowed = new Set(['projects', 'github', 'now', 'skills', 'settings']);
+  const defaultTags = ['projects', 'github', 'now', 'skills', 'settings'];
+  let tags = defaultTags;
+
+  if (bodyText.trim()) {
+    try {
+      const json = JSON.parse(bodyText) as { tags?: unknown };
+      if (Array.isArray(json.tags)) {
+        tags = [...new Set(json.tags.filter((tag): tag is string => typeof tag === 'string' && allowed.has(tag)))];
+        if (tags.length === 0) {
+          return NextResponse.json({ ok: false, error: 'No valid tags provided' }, { status: 400 });
+        }
+      }
+    } catch {
+      return NextResponse.json({ ok: false, error: 'Invalid JSON payload' }, { status: 400 });
+    }
   }
 
   tags.forEach((tag) => revalidateTag(tag));

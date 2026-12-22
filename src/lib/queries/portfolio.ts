@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import {
   SEED_CERTIFICATIONS,
   SEED_EXPERIENCE,
@@ -9,6 +10,11 @@ import {
   SEED_SKILL_PILLARS,
 } from '@/data/seed';
 import { createServerSupabase, isSupabaseConfigured } from '@/lib/supabase/server';
+import {
+  normalizeGithubStats,
+  normalizeProject,
+  normalizeSkillPillar,
+} from '@/lib/queries/normalize';
 import type {
   GitHubStatsRecord,
   NowItemRecord,
@@ -18,33 +24,40 @@ import type {
   SkillPillarRecord,
 } from '@/types/portfolio';
 
-export async function getSiteSettings(): Promise<SiteSettingsRecord> {
+const VALID_CATEGORIES: ProjectCategory[] = ['design', 'fullstack', 'systems', 'experiment'];
+
+async function fetchSiteSettings(): Promise<SiteSettingsRecord> {
   if (!isSupabaseConfigured()) return SEED_SETTINGS;
   try {
-    const supabase = await createServerSupabase();
+    const supabase = createServerSupabase();
     if (!supabase) return SEED_SETTINGS;
     const { data, error } = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle();
     if (error || !data) return SEED_SETTINGS;
     return {
       ...SEED_SETTINGS,
       ...data,
-      social_links: data.social_links ?? SEED_SETTINGS.social_links,
+      social_links: {
+        github: data.social_links?.github ?? SEED_SETTINGS.social_links.github,
+        linkedin: data.social_links?.linkedin ?? SEED_SETTINGS.social_links.linkedin,
+      },
     };
   } catch {
     return SEED_SETTINGS;
   }
 }
 
-export async function getAllProjects(category?: string): Promise<ProjectRecord[]> {
-  const validCats: ProjectCategory[] = ['design', 'fullstack', 'systems', 'experiment'];
-  const catFilter = category && validCats.includes(category as ProjectCategory) ? (category as ProjectCategory) : null;
+async function fetchAllProjects(category?: string): Promise<ProjectRecord[]> {
+  const catFilter =
+    category && VALID_CATEGORIES.includes(category as ProjectCategory)
+      ? (category as ProjectCategory)
+      : null;
 
   if (!isSupabaseConfigured()) {
-    return catFilter ? SEED_PROJECTS.filter((p) => p.category === catFilter) : SEED_PROJECTS;
+    return SEED_PROJECTS.filter((p) => !catFilter || p.category === catFilter).map(normalizeProject);
   }
   try {
-    const supabase = await createServerSupabase();
-    if (!supabase) return SEED_PROJECTS;
+    const supabase = createServerSupabase();
+    if (!supabase) return SEED_PROJECTS.map(normalizeProject);
     let query = supabase
       .from('projects')
       .select('*')
@@ -53,13 +66,85 @@ export async function getAllProjects(category?: string): Promise<ProjectRecord[]
     if (catFilter) query = query.eq('category', catFilter);
     const { data, error } = await query;
     if (error || !data || data.length === 0) {
-      return catFilter ? SEED_PROJECTS.filter((p) => p.category === catFilter) : SEED_PROJECTS;
+      return SEED_PROJECTS.filter((p) => !catFilter || p.category === catFilter).map(normalizeProject);
     }
-    return data as ProjectRecord[];
+    return (data as Partial<ProjectRecord>[]).map(normalizeProject);
   } catch {
-    return catFilter ? SEED_PROJECTS.filter((p) => p.category === catFilter) : SEED_PROJECTS;
+    return SEED_PROJECTS.filter((p) => !catFilter || p.category === catFilter).map(normalizeProject);
   }
 }
+
+async function fetchNowItems(): Promise<NowItemRecord[]> {
+  if (!isSupabaseConfigured()) return SEED_NOW_ITEMS;
+  try {
+    const supabase = createServerSupabase();
+    if (!supabase) return SEED_NOW_ITEMS;
+    const { data, error } = await supabase
+      .from('now_items')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true });
+    if (error || !data || data.length === 0) return SEED_NOW_ITEMS;
+    return (data as NowItemRecord[]).map((item) => ({
+      ...item,
+      accent_hex: typeof item.accent_hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(item.accent_hex)
+        ? item.accent_hex
+        : '#34D399',
+      progress_pct: Math.min(100, Math.max(0, Number(item.progress_pct) || 0)),
+    }));
+  } catch {
+    return SEED_NOW_ITEMS;
+  }
+}
+
+async function fetchSkillPillars(): Promise<SkillPillarRecord[]> {
+  if (!isSupabaseConfigured()) return SEED_SKILL_PILLARS;
+  try {
+    const supabase = createServerSupabase();
+    if (!supabase) return SEED_SKILL_PILLARS;
+    const { data, error } = await supabase
+      .from('skill_pillars')
+      .select('*')
+      .order('sort_order', { ascending: true });
+    if (error || !data || data.length === 0) return SEED_SKILL_PILLARS;
+    return (data as Partial<SkillPillarRecord>[]).map((row, i) =>
+      normalizeSkillPillar(row, SEED_SKILL_PILLARS[i] ?? SEED_SKILL_PILLARS[0]),
+    );
+  } catch {
+    return SEED_SKILL_PILLARS;
+  }
+}
+
+async function fetchGithubStats(): Promise<GitHubStatsRecord> {
+  if (!isSupabaseConfigured()) return SEED_GITHUB_STATS;
+  try {
+    const supabase = createServerSupabase();
+    if (!supabase) return SEED_GITHUB_STATS;
+    const { data, error } = await supabase.from('github_stats_cache').select('*').eq('id', 1).maybeSingle();
+    if (error || !data) return SEED_GITHUB_STATS;
+    return normalizeGithubStats(data as Partial<GitHubStatsRecord>, SEED_GITHUB_STATS);
+  } catch {
+    return SEED_GITHUB_STATS;
+  }
+}
+
+export const getSiteSettings = unstable_cache(fetchSiteSettings, ['site-settings'], {
+  tags: ['settings'],
+});
+
+export const getAllProjects = unstable_cache(fetchAllProjects, ['all-projects'], {
+  tags: ['projects'],
+});
+
+export const getNowItems = unstable_cache(fetchNowItems, ['now-items'], { tags: ['now'] });
+
+export const getSkillPillars = unstable_cache(fetchSkillPillars, ['skill-pillars'], {
+  tags: ['skills'],
+});
+
+export const getGithubStats = unstable_cache(fetchGithubStats, ['github-stats'], {
+  tags: ['github'],
+});
 
 export async function getFeaturedProjects(): Promise<ProjectRecord[]> {
   const all = await getAllProjects();
@@ -69,58 +154,6 @@ export async function getFeaturedProjects(): Promise<ProjectRecord[]> {
 export async function getProjectBySlug(slug: string): Promise<ProjectRecord | null> {
   const all = await getAllProjects();
   return all.find((p) => p.slug === slug) ?? null;
-}
-
-export async function getNowItems(): Promise<NowItemRecord[]> {
-  if (!isSupabaseConfigured()) return SEED_NOW_ITEMS;
-  try {
-    const supabase = await createServerSupabase();
-    if (!supabase) return SEED_NOW_ITEMS;
-    const { data, error } = await supabase
-      .from('now_items')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true });
-    if (error || !data || data.length === 0) return SEED_NOW_ITEMS;
-    return data as NowItemRecord[];
-  } catch {
-    return SEED_NOW_ITEMS;
-  }
-}
-
-export async function getSkillPillars(): Promise<SkillPillarRecord[]> {
-  if (!isSupabaseConfigured()) return SEED_SKILL_PILLARS;
-  try {
-    const supabase = await createServerSupabase();
-    if (!supabase) return SEED_SKILL_PILLARS;
-    const { data, error } = await supabase.from('skill_pillars').select('*').order('sort_order', { ascending: true });
-    if (error || !data || data.length === 0) return SEED_SKILL_PILLARS;
-    return data as SkillPillarRecord[];
-  } catch {
-    return SEED_SKILL_PILLARS;
-  }
-}
-
-export async function getGithubStats(): Promise<GitHubStatsRecord> {
-  if (!isSupabaseConfigured()) return SEED_GITHUB_STATS;
-  try {
-    const supabase = await createServerSupabase();
-    if (!supabase) return SEED_GITHUB_STATS;
-    const { data, error } = await supabase.from('github_stats_cache').select('*').eq('id', 1).maybeSingle();
-    if (error || !data) return SEED_GITHUB_STATS;
-    return {
-      total_commits_year: data.total_commits_year,
-      public_repos: data.public_repos,
-      total_stars: data.total_stars,
-      contribution_weeks: data.contribution_weeks ?? SEED_GITHUB_STATS.contribution_weeks,
-      pinned_repos: data.pinned_repos ?? SEED_GITHUB_STATS.pinned_repos,
-      latest_sha: data.latest_sha ?? SEED_GITHUB_STATS.latest_sha,
-      synced_at: data.synced_at ?? SEED_GITHUB_STATS.synced_at,
-      is_live: true,
-    };
-  } catch {
-    return SEED_GITHUB_STATS;
-  }
 }
 
 export function getPublications() {

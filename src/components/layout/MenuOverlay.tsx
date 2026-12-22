@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Copy, Download, X } from 'lucide-react';
 import { copyToClipboard } from '@/lib/clipboard';
+import { useDialogA11y } from '@/lib/use-dialog-a11y';
 import { usePortfolioUI } from './PortfolioProviders';
 import type { SiteSettingsRecord } from '@/types/portfolio';
 
@@ -18,6 +19,7 @@ const ITEMS = [
 
 export function MenuOverlay({ settings }: { settings: SiteSettingsRecord }) {
   const { menuOpen, setMenuOpen } = usePortfolioUI();
+  const dialogRef = useDialogA11y(menuOpen, () => setMenuOpen(false));
 
   const copyEmail = () => copyToClipboard(settings.email);
 
@@ -25,6 +27,7 @@ export function MenuOverlay({ settings }: { settings: SiteSettingsRecord }) {
     <AnimatePresence>
       {menuOpen && (
         <motion.div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label="Site index navigation"

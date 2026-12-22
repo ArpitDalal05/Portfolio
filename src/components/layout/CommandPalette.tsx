@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Command } from 'cmdk';
 import { ArrowUpRight, Copy, Download, FileCode2, Home, Mail, User } from 'lucide-react';
 import { copyToClipboard } from '@/lib/clipboard';
+import { useDialogA11y } from '@/lib/use-dialog-a11y';
 import { usePortfolioUI } from './PortfolioProviders';
 import type { ProjectRecord, SiteSettingsRecord } from '@/types/portfolio';
 
@@ -17,6 +18,7 @@ export function CommandPalette({
 }) {
   const router = useRouter();
   const { cmdOpen, setCmdOpen } = usePortfolioUI();
+  const dialogRef = useDialogA11y(cmdOpen, () => setCmdOpen(false));
 
   const go = (href: string) => {
     setCmdOpen(false);
@@ -27,6 +29,7 @@ export function CommandPalette({
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 pt-[12vh] px-4 backdrop-blur-sm"
       onClick={() => setCmdOpen(false)}
       role="dialog"

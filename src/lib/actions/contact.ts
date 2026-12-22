@@ -13,6 +13,37 @@ export interface ContactActionState {
   fieldErrors?: Record<string, string[]>;
 }
 
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'arpit.dalal23@vit.edu';
+const recentSubmissions = new Map<string, number[]>();
+
+function throttled(ipHash: string): boolean {
+  const now = Date.now();
+  const cutoff = now - 60 * 60 * 1000;
+  const recent = (recentSubmissions.get(ipHash) ?? []).filter((t) => t > cutoff);
+  recentSubmissions.set(ipHash, recent);
+  if (recent.length >= 3) return true;
+  recent.push(now);
+  return false;
+}
+
+async function verifyTurnstile(token: string): Promise<boolean> {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret) return true;
+  if (!token) return false;
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ secret, response: token }),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { success?: boolean };
+    return Boolean(data.success);
+  } catch {
+    return false;
+  }
+}
+
 export async function submitInquiry(
   _prevState: ContactActionState,
   formData: FormData,
@@ -24,6 +55,7 @@ export async function submitInquiry(
     budget: String(formData.get('budget') ?? ''),
     message: String(formData.get('message') ?? ''),
     companyWebsite: String(formData.get('companyWebsite') ?? ''),
+    turnstileToken: String(formData.get('cf-turnstile-response') ?? ''),
   };
 
   // Honeypot silent success for bots
@@ -40,8 +72,15 @@ export async function submitInquiry(
     };
   }
 
+  if (!(await verifyTurnstile(raw.turnstileToken))) {
+    return { ok: false, message: 'Verification failed. Please refresh the form and try again.' };
+  }
+
   const h = await headers();
-  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+  const ip =
+    h.get('x-real-ip')?.trim() ||
+    h.get('x-forwarded-for')?.split(',').map((part) => part.trim()).filter(Boolean).pop() ||
+    'unknown';
   const salt = process.env.IP_HASH_SALT ?? 'arpit-portfolio-salt';
   const ipHash = crypto.createHash('sha256').update(`${ip}:${salt}`).digest('hex');
 
@@ -49,6 +88,12 @@ export async function submitInquiry(
 
   // Optional Supabase insert + rate limit when configured
   const admin = createAdminSupabase();
+  if (!admin && throttled(ipHash)) {
+    return {
+      ok: false,
+      message: `Too many submissions in the last hour. Please email ${ADMIN_EMAIL} directly.`,
+    };
+  }
   if (admin) {
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const { count } = await admin
@@ -60,7 +105,7 @@ export async function submitInquiry(
     if ((count ?? 0) >= 3) {
       return {
         ok: false,
-        message: 'Too many submissions in the last hour. Please email arpit.dalal23@vit.edu directly.',
+        message: `Too many submissions in the last hour. Please email ${ADMIN_EMAIL} directly.`,
       };
     }
 
@@ -83,7 +128,7 @@ export async function submitInquiry(
 
   // Optional Resend email notification when key configured
   const resendKey = process.env.RESEND_API_KEY;
-  const adminEmail = process.env.ADMIN_EMAIL ?? 'arpit.dalal23@vit.edu';
+  const adminEmail = ADMIN_EMAIL;
   let emailFailed = false;
   if (resendKey) {
     try {
@@ -105,7 +150,7 @@ export async function submitInquiry(
     ok: true,
     ticketId,
     message: emailFailed
-      ? 'Message saved, but the notification email failed. Please email arpit.dalal23@vit.edu directly.'
+      ? `Message saved, but the notification email failed. Please email ${ADMIN_EMAIL} directly.`
       : admin
         ? 'Message delivered. Arpit will reply soon.'
         : 'Preview mode: validation passed! Connect Supabase/Resend env vars for live inbox delivery.',

@@ -8,8 +8,10 @@ import { CommandPalette } from '@/components/layout/CommandPalette';
 import { CustomCursor } from '@/components/layout/CustomCursor';
 import { Footer } from '@/components/layout/Footer';
 import { getAllProjects, getGithubStats, getSiteSettings } from '@/lib/queries/portfolio';
+import { SITE_URL } from '@/lib/utils';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'Arpit Dalal — Software Engineering & AI',
     template: '%s · Arpit Dalal',

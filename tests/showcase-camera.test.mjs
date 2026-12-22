@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   cameraAtProgress,
+  cameraOnJumpArc,
   clampProgress,
   jumpCameraKeyframes,
   OVERVIEW_CAMERA,
@@ -96,4 +97,15 @@ test('adjacent and reverse jumps use the same single-arc shape', () => {
     y: [-50, 0, 50],
     scale: [1, 0.35, 1],
   });
+});
+
+test('cameraOnJumpArc hits from, overview, to and clamps out-of-range t', () => {
+  const from = SCREEN_CAMERAS[0];
+  const to = SCREEN_CAMERAS[3];
+  assert.deepEqual(cameraOnJumpArc(from, to, 0), from);
+  assert.deepEqual(cameraOnJumpArc(from, to, 0.5), OVERVIEW_CAMERA);
+  assert.deepEqual(cameraOnJumpArc(from, to, 1), to);
+  assert.deepEqual(cameraOnJumpArc(from, to, -2), from);
+  assert.deepEqual(cameraOnJumpArc(from, to, 9), to);
+  close(cameraOnJumpArc(from, to, 0.25).x, 25, 'quarter-arc x');
 });

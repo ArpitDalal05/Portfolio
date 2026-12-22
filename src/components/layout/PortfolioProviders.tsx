@@ -17,6 +17,8 @@ interface PortfolioUIContextValue {
   setCmdOpen: (open: boolean) => void;
   reducedMotion: boolean;
   scrollTo: (top: number, options?: { duration?: number; immediate?: boolean }) => void;
+  cancelScrollTo: () => void;
+  setScrollLocked: (locked: boolean) => void;
 }
 
 const PortfolioUIContext = createContext<PortfolioUIContextValue>({
@@ -28,6 +30,8 @@ const PortfolioUIContext = createContext<PortfolioUIContextValue>({
   setCmdOpen: () => {},
   reducedMotion: false,
   scrollTo: () => {},
+  cancelScrollTo: () => {},
+  setScrollLocked: () => {},
 });
 
 export function usePortfolioUI() {
@@ -64,6 +68,26 @@ export function PortfolioProviders({ children }: { children: React.ReactNode }) 
     },
     [],
   );
+
+  const cancelScrollTo = useCallback(() => {
+    const lenis = lenisRef.current;
+    if (lenis) {
+      lenis.reset();
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo(window.scrollX, window.scrollY);
+    }
+  }, []);
+
+  const setScrollLocked = useCallback((locked: boolean) => {
+    const lenis = lenisRef.current;
+    if (locked) lenis?.stop();
+    else lenis?.start();
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = locked ? 'hidden' : '';
+    }
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -121,6 +145,8 @@ export function PortfolioProviders({ children }: { children: React.ReactNode }) 
         setCmdOpen,
         reducedMotion,
         scrollTo,
+        cancelScrollTo,
+        setScrollLocked,
       }}
     >
       {children}

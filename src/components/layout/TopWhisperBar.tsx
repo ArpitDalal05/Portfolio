@@ -24,6 +24,12 @@ export function TopWhisperBar({
   const pathname = usePathname();
   const { setCmdOpen, setMenuOpen } = usePortfolioUI();
   const [scrolled, setScrolled] = useState(false);
+  const [shortcut, setShortcut] = useState('⌘K');
+
+  useEffect(() => {
+    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+    setShortcut(isMac ? '⌘K' : 'Ctrl K');
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
@@ -95,7 +101,7 @@ export function TopWhisperBar({
             aria-label="Open command palette"
           >
             <Search className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span className="hidden sm:inline font-mono text-[11px] tracking-wider">⌘K</span>
+            <span className="hidden sm:inline font-mono text-[11px] tracking-wider">{shortcut}</span>
           </button>
 
           {/* Clean mobile menu trigger (replaces removed bottom MENU dock) */}

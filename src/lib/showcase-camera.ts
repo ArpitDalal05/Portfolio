@@ -78,17 +78,30 @@ export function stageAtProgress(progress: number): number {
   return 3;
 }
 
-/**
- * A jump is one arc: current camera -> shared overview -> target camera.
- * It deliberately contains no keyframes for the screens in between.
- */
+/** A jump is one arc: current camera -> shared overview -> target camera. */
+export function cameraOnJumpArc(from: CameraState, to: CameraState, t: number): CameraState {
+  const u = clampProgress(t);
+  const blend = (a: CameraState, b: CameraState, amount: number): CameraState => ({
+    x: lerp(a.x, b.x, amount),
+    y: lerp(a.y, b.y, amount),
+    scale: lerp(a.scale, b.scale, amount),
+  });
+  return u <= 0.5
+    ? blend(from, OVERVIEW_CAMERA, u * 2)
+    : blend(OVERVIEW_CAMERA, to, (u - 0.5) * 2);
+}
+
+/** Keyframe view of the same arc, kept for the pure camera tests. */
 export function jumpCameraKeyframes(
   from: CameraState,
   to: CameraState,
 ): { x: number[]; y: number[]; scale: number[] } {
+  const start = cameraOnJumpArc(from, to, 0);
+  const mid = cameraOnJumpArc(from, to, 0.5);
+  const end = cameraOnJumpArc(from, to, 1);
   return {
-    x: [from.x, OVERVIEW_CAMERA.x, to.x],
-    y: [from.y, OVERVIEW_CAMERA.y, to.y],
-    scale: [from.scale, OVERVIEW_CAMERA.scale, to.scale],
+    x: [start.x, mid.x, end.x],
+    y: [start.y, mid.y, end.y],
+    scale: [start.scale, mid.scale, end.scale],
   };
 }

@@ -5,6 +5,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://arpit-portfolio-sandy-tau.vercel.app';
+
 export function pad2(n: number): string {
   return String(Math.max(0, Math.floor(n) || 0)).padStart(2, '0');
 }

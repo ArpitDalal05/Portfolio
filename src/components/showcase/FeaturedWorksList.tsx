@@ -14,9 +14,11 @@ import {
 import { ArrowUpRight, Github } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { usePortfolioUI } from '@/components/layout/PortfolioProviders';
+import { pad2 } from '@/lib/utils';
 import {
   cameraAtProgress,
-  jumpCameraKeyframes,
+  cameraOnJumpArc,
+  clampProgress,
   SCREEN_CAMERAS,
   SCREEN_PROGRESS,
   stageAtProgress,
@@ -124,7 +126,7 @@ function CinemaScreenCard({
               className="font-mono text-xs font-semibold tabular-nums"
               style={{ color: project.accent_hex }}
             >
-              0{index + 1} / 0{total}
+              {pad2(index + 1)} / {pad2(total)}
             </span>
             <span className="h-[1px] w-8 bg-white/15" />
             <span className="type-hud-label text-[#747F91]">
@@ -192,23 +194,38 @@ function CinemaScreenCard({
   );
 }
 
+const SCROLL_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  ' ',
+]);
+
 /**
  * Sticky Viewport Multi-Screen Camera Showcase (400vh Tall Scroll Track)
  * Manual scroll maps progress to the 2x2 camera path. The number buttons bypass
  * that path and tween the camera directly to the chosen screen via one arc.
  */
 export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
-  const screens = useMemo(() => projects.slice(0, 4), [projects]);
+  // Featured-first, filled from the published pool so the 2x2 camera always has 4 screens.
+  const screens = useMemo(
+    () => [...projects.filter((p) => p.is_featured), ...projects.filter((p) => !p.is_featured)].slice(0, 4),
+    [projects],
+  );
   const trackRef = useRef<HTMLDivElement>(null);
-  const { setAmbientHex, reducedMotion, scrollTo } = usePortfolioUI();
+  const { setAmbientHex, reducedMotion, scrollTo, cancelScrollTo } = usePortfolioUI();
   const [stageLabel, setStageLabel] = useState(screens[0]?.title ?? 'Selected Work');
   const [activeIndex, setActiveIndex] = useState<number>(0);
 
   const activeIndexRef = useRef<number>(0);
   const jumpingRef = useRef(false);
-  const jumpAnimationsRef = useRef<ReturnType<typeof animate>[]>([]);
+  const jumpAnimationRef = useRef<ReturnType<typeof animate> | null>(null);
   const jumpProgressRef = useRef<number | null>(null);
-  const jumpTopRef = useRef<number | null>(null);
 
   const { scrollYProgress } = useScroll({
     target: trackRef,
@@ -237,8 +254,8 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
   );
 
   const stopJumpAnimations = useCallback(() => {
-    jumpAnimationsRef.current.forEach((animation) => animation.stop());
-    jumpAnimationsRef.current = [];
+    jumpAnimationRef.current?.stop();
+    jumpAnimationRef.current = null;
   }, []);
 
   const syncStage = useCallback(
@@ -249,7 +266,7 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
 
       setActiveIndex(nextIndex);
       if (nextIndex === -1) {
-        setStageLabel('Overview · 4 Systems');
+        setStageLabel(`Overview · ${screens.length} Systems`);
         setAmbientHex('#FFFFFF');
       } else {
         const screen = screens[nextIndex];
@@ -260,28 +277,39 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
     [screens, setAmbientHex],
   );
 
+  const jumpTopFor = useCallback((progress: number): number => {
+    const el = trackRef.current;
+    if (!el) return 0;
+    const trackTop = el.getBoundingClientRect().top + window.scrollY;
+    const maxTrackScroll = Math.max(0, el.offsetHeight - window.innerHeight);
+    const maxDocScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    return Math.min(maxDocScroll, Math.max(0, trackTop + maxTrackScroll * progress));
+  }, []);
+
   const finishJump = useCallback(() => {
     if (!jumpingRef.current) return;
     stopJumpAnimations();
     jumpingRef.current = false;
 
-    const top = jumpTopRef.current;
     const targetProgress = jumpProgressRef.current ?? scrollYProgress.get();
-    jumpTopRef.current = null;
     jumpProgressRef.current = null;
+    scrollTo(jumpTopFor(targetProgress), { immediate: true });
 
-    // Land the scrollbar exactly on target, then hand control back to scroll.
-    if (top !== null) scrollTo(top, { immediate: true });
-    applyCamera(cameraAtProgress(targetProgress));
-    syncStage(targetProgress);
-  }, [applyCamera, scrollTo, scrollYProgress, stopJumpAnimations, syncStage]);
+    // Derive the final camera from where the scrollbar actually landed (no final snap).
+    const el = trackRef.current;
+    const maxTrackScroll = el ? Math.max(1, el.offsetHeight - window.innerHeight) : 1;
+    const trackTop = el ? el.getBoundingClientRect().top + window.scrollY : 0;
+    const landed = clampProgress((window.scrollY - trackTop) / maxTrackScroll);
+    applyCamera(cameraAtProgress(landed));
+    syncStage(landed);
+  }, [applyCamera, jumpTopFor, scrollTo, scrollYProgress, stopJumpAnimations, syncStage]);
 
   const cancelJump = useCallback(
     (resyncToScroll: boolean) => {
       if (!jumpingRef.current) return;
       stopJumpAnimations();
+      cancelScrollTo();
       jumpingRef.current = false;
-      jumpTopRef.current = null;
       jumpProgressRef.current = null;
 
       if (resyncToScroll) {
@@ -290,7 +318,7 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
         syncStage(p);
       }
     },
-    [applyCamera, scrollYProgress, stopJumpAnimations, syncStage],
+    [applyCamera, cancelScrollTo, scrollYProgress, stopJumpAnimations, syncStage],
   );
 
   useMotionValueEvent(scrollYProgress, 'change', (p) => {
@@ -306,16 +334,22 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
     syncStage(p);
   }, [applyCamera, reducedMotion, scrollYProgress, syncStage]);
 
-  // Real user input during a jump cancels it and returns control to scrolling.
+  // Real scroll input during a jump cancels it and returns control to scrolling.
   useEffect(() => {
     const interrupt = () => cancelJump(true);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!SCROLL_KEYS.has(e.key)) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      interrupt();
+    };
     window.addEventListener('wheel', interrupt, { passive: true });
     window.addEventListener('touchstart', interrupt, { passive: true });
-    window.addEventListener('keydown', interrupt);
+    window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('wheel', interrupt);
       window.removeEventListener('touchstart', interrupt);
-      window.removeEventListener('keydown', interrupt);
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, [cancelJump]);
 
@@ -324,45 +358,40 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
       const el = trackRef.current;
       const screen = screens[idx];
       if (!el || !screen) return;
-      if (idx === activeIndexRef.current && !jumpingRef.current) return;
+      if (idx === activeIndexRef.current) return;
 
       stopJumpAnimations();
+      cancelScrollTo();
       jumpingRef.current = true;
 
       const targetProgress = SCREEN_PROGRESS[idx] ?? 0;
       const targetCamera = SCREEN_CAMERAS[idx] ?? initialCamera;
       jumpProgressRef.current = targetProgress;
 
-      const maxScroll = el.offsetHeight - window.innerHeight;
-      const trackTop = el.getBoundingClientRect().top + window.scrollY;
-      const top = trackTop + maxScroll * targetProgress;
-      jumpTopRef.current = top;
-
       activeIndexRef.current = idx;
       setActiveIndex(idx);
       setStageLabel(screen.title);
       setAmbientHex(screen.accent_hex);
 
-      const keyframes = jumpCameraKeyframes(
-        { x: cameraX.get(), y: cameraY.get(), scale: cameraScale.get() },
-        targetCamera,
-      );
-      const options = { duration: 0.9, ease: [0.22, 1, 0.36, 1] as const };
+      const from: CameraState = { x: cameraX.get(), y: cameraY.get(), scale: cameraScale.get() };
+      jumpAnimationRef.current = animate(0, 1, {
+        duration: 0.9,
+        ease: [0.22, 1, 0.36, 1],
+        onUpdate: (t) => applyCamera(cameraOnJumpArc(from, targetCamera, t)),
+        onComplete: finishJump,
+      });
 
-      jumpAnimationsRef.current = [
-        animate(cameraX, keyframes.x, { ...options, onComplete: finishJump }),
-        animate(cameraY, keyframes.y, options),
-        animate(cameraScale, keyframes.scale, options),
-      ];
-
-      scrollTo(top, { duration: 0.9 });
+      scrollTo(jumpTopFor(targetProgress), { duration: 0.9 });
     },
     [
+      applyCamera,
       cameraScale,
       cameraX,
       cameraY,
+      cancelScrollTo,
       finishJump,
       initialCamera,
+      jumpTopFor,
       screens,
       scrollTo,
       setAmbientHex,
@@ -402,7 +431,7 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
                         activeIndex === i ? `0 0 12px -2px ${screen.accent_hex}` : 'none',
                     }}
                   />
-                  0{i + 1}
+                  {pad2(i + 1)}
                 </button>
               ))}
             </div>
@@ -431,7 +460,9 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
                   }}
                 />
                 <span className="font-mono text-[11px] uppercase tracking-wider text-white">
-                  {activeIndex >= 0 ? `0${activeIndex + 1} / 0${screens.length}` : 'GRID'} · {stageLabel}
+                  {activeIndex >= 0
+                    ? `${pad2(activeIndex + 1)} / ${pad2(screens.length)}`
+                    : 'GRID'} · {stageLabel}
                 </span>
               </div>
 
@@ -448,7 +479,7 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
                         : 'text-[#A7B0BE] hover:text-white'
                     }`}
                   >
-                    0{i + 1}
+                    {pad2(i + 1)}
                   </button>
                 ))}
               </div>
@@ -509,7 +540,7 @@ export function FeaturedWorksList({ projects }: { projects: ProjectRecord[] }) {
             </Link>
             <div className="px-2 pt-5 pb-2">
               <p className="type-hud-label" style={{ color: project.accent_hex }}>
-                0{idx + 1} · {project.category} · {project.year}
+                {pad2(idx + 1)} · {project.category} · {project.year}
               </p>
               <h3 className="mt-2 font-heading text-2xl font-semibold text-white">
                 {project.title}
